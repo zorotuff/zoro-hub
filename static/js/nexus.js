@@ -2,7 +2,7 @@ let THREE = null;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 } catch (error) {
-  console.warn("Three.js unavailable; using the CSS scene fallback.", error);
+  console.warn("Three.js unavailable; CSS launcher remains active.", error);
 }
 
 (() => {
@@ -14,24 +14,27 @@ try {
   const gamesView = document.getElementById("gamesView");
   const portalView = document.getElementById("portalView");
   const transition = document.getElementById("transitionScreen");
-  const portalCards = Array.from(document.querySelectorAll(".portal-card"));
+  const cards = Array.from(document.querySelectorAll(".portal-card"));
   const dots = Array.from(document.querySelectorAll("[data-select-portal]"));
   const portals = Array.isArray(window.ZORO_PORTALS) ? window.ZORO_PORTALS : [];
   const games = Array.isArray(window.ZORO_GAMES) ? window.ZORO_GAMES : [];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let mode = "hero";
-  let selectedPortal = 0;
+  let selectedPortal = Math.min(1, Math.max(0, cards.length - 1));
   let selectedGame = 0;
   let wheelLocked = false;
   let renderer = null;
   let scene = null;
   let camera = null;
   let logo = null;
-  let tunnel = [];
-  let animationId = 0;
-  let lastFrame = 0;
-  let cameraFlight = null;
+  let portalModels = [];
+  let ambientObjects = [];
+  let rafId = 0;
+  let lastRender = 0;
+  let pointerX = 0;
+  let pointerY = 0;
+  let openingStarted = 0;
 
   function setVisible(element, visible) {
     if (!element) return;
@@ -40,33 +43,63 @@ try {
       requestAnimationFrame(() => element.classList.add("visible"));
     } else {
       element.classList.remove("visible");
-      window.setTimeout(() => { element.hidden = true; }, reducedMotion ? 0 : 420);
+      window.setTimeout(() => { element.hidden = true; }, reducedMotion ? 0 : 390);
     }
   }
 
   function lockWheel() {
     wheelLocked = true;
-    window.setTimeout(() => { wheelLocked = false; }, 440);
+    window.setTimeout(() => { wheelLocked = false; }, 430);
   }
 
   function updateDeck() {
-    const total = portalCards.length;
-    portalCards.forEach((card, index) => {
+    const total = cards.length;
+    cards.forEach((card, index) => {
       let offset = index - selectedPortal;
       if (offset > Math.floor(total / 2)) offset -= total;
       if (offset < -Math.floor(total / 2)) offset += total;
       card.dataset.position = String(offset);
-      card.setAttribute("aria-hidden", "false");
+      card.setAttribute("aria-pressed", String(offset === 0));
     });
     dots.forEach((dot, index) => dot.classList.toggle("active", index === selectedPortal));
-    const count = document.getElementById("portalCount");
-    if (count) count.textContent = String(selectedPortal + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+    if (portalModels.length) {
+      portalModels.forEach((model, index) => {
+        let offset = index - selectedPortal;
+        if (offset > Math.floor(total / 2)) offset -= total;
+        if (offset < -Math.floor(total / 2)) offset += total;
+        model.visible = mode === "menu" || mode === "opening" || mode === "returning";
+        model.userData.targetX = offset * (window.innerWidth < 620 ? 1.65 : 2.45);
+        model.userData.targetZ = offset === 0 ? -4.85 : -6.7 - Math.abs(offset) * .28;
+        model.userData.targetScale = offset === 0 ? 1.13 : (Math.abs(offset) === 1 ? .83 : .67);
+        model.userData.targetOpacity = offset === 0 ? 1 : .48;
+      });
+    }
   }
 
   function focusPortal(index) {
-    if (!portalCards.length || mode !== "menu") return;
-    selectedPortal = (index + portalCards.length) % portalCards.length;
+    if (mode !== "menu" || !cards.length) return;
+    selectedPortal = (index + cards.length) % cards.length;
     updateDeck();
+  }
+
+  function enterMenu() {
+    if (mode !== "hero") return;
+    mode = "entering";
+    hero.classList.add("leaving");
+    transition.classList.add("active");
+    if (logo) {
+      logo.userData.targetScale = .12;
+      logo.userData.targetY = 2.9;
+      logo.userData.targetZ = -3.5;
+    }
+    window.setTimeout(() => {
+      hero.hidden = true;
+      menu.hidden = false;
+      requestAnimationFrame(() => menu.classList.add("visible"));
+      transition.classList.remove("active");
+      mode = "menu";
+      updateDeck();
+    }, reducedMotion ? 0 : 460);
   }
 
   function showGames() {
@@ -79,8 +112,9 @@ try {
     const portal = portals[index];
     if (!portal) return;
     mode = "portal";
-    document.getElementById("portalTitle").textContent = portal.name.toUpperCase();
+    const title = document.getElementById("portalTitle");
     const frame = document.getElementById("portalFrame");
+    title.textContent = portal.name.toUpperCase();
     frame.src = portal.url;
     setVisible(portalView, true);
   }
@@ -90,46 +124,31 @@ try {
     selectedPortal = index;
     updateDeck();
     mode = "opening";
-    const card = portalCards[index];
-    card?.classList.add("is-opening");
+    openingStarted = performance.now();
+    cards[index]?.classList.add("is-opening");
+    const model = portalModels[index];
+    if (model) {
+      model.userData.targetScale = 2.75;
+      model.userData.targetZ = -2.7;
+    }
     transition.classList.add("active");
     window.setTimeout(() => {
-      card?.classList.remove("is-opening");
+      cards[index]?.classList.remove("is-opening");
       menu.hidden = true;
       transition.classList.remove("active");
       if (portals[index].key === "games") showGames();
       else showPortal(index);
-    }, reducedMotion ? 0 : 420);
-  }
-
-  function enterMenu() {
-    if (mode !== "hero") return;
-    mode = "entering";
-    hero.classList.add("leaving");
-    transition.classList.add("active");
-    if (logo) {
-      logo.userData.targetScale = 0.22;
-      logo.userData.targetY = 2.4;
-      logo.userData.targetZ = -2.2;
-    }
-    window.setTimeout(() => {
-      hero.hidden = true;
-      menu.hidden = false;
-      requestAnimationFrame(() => menu.classList.add("visible"));
-      transition.classList.remove("active");
-      mode = "menu";
-      selectedPortal = 0;
-      updateDeck();
-    }, reducedMotion ? 0 : 420);
+      if (model) model.userData.targetScale = 1.13;
+    }, reducedMotion ? 0 : 530);
   }
 
   function closeView() {
+    if (mode !== "games" && mode !== "portal") return;
     if (mode === "games") setVisible(gamesView, false);
-    else if (mode === "portal") {
+    if (mode === "portal") {
       setVisible(portalView, false);
       document.getElementById("portalFrame").src = "about:blank";
-    } else return;
-
+    }
     mode = "returning";
     transition.classList.add("active");
     window.setTimeout(() => {
@@ -138,7 +157,7 @@ try {
       transition.classList.remove("active");
       mode = "menu";
       updateDeck();
-    }, reducedMotion ? 0 : 300);
+    }, reducedMotion ? 0 : 320);
   }
 
   function setGame(index) {
@@ -159,16 +178,22 @@ try {
       ?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "nearest" });
   }
 
-  document.getElementById("enterExperience")?.addEventListener("click", enterMenu);
-  document.getElementById("portalPrev")?.addEventListener("click", () => focusPortal(selectedPortal - 1));
-  document.getElementById("portalNext")?.addEventListener("click", () => focusPortal(selectedPortal + 1));
-  portalCards.forEach((card, index) => {
-    card.addEventListener("click", () => openPortal(index));
-    card.addEventListener("pointerenter", () => {
-      if (mode === "menu") focusPortal(index);
+  // Navigation is owned by real HTML buttons, never by fragile canvas raycasting.
+  cards.forEach((card, index) => {
+    card.addEventListener("click", () => {
+      if (mode !== "menu") return;
+      if (index === selectedPortal) openPortal(index);
+      else focusPortal(index);
+    });
+    card.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse" && mode === "menu") focusPortal(index);
     });
   });
   dots.forEach((dot, index) => dot.addEventListener("click", () => focusPortal(index)));
+  document.getElementById("portalPrev")?.addEventListener("click", () => focusPortal(selectedPortal - 1));
+  document.getElementById("portalNext")?.addEventListener("click", () => focusPortal(selectedPortal + 1));
+  document.getElementById("enterSelected")?.addEventListener("click", () => openPortal(selectedPortal));
+  document.getElementById("enterExperience")?.addEventListener("click", enterMenu);
   document.querySelectorAll("[data-back]").forEach(button => button.addEventListener("click", closeView));
   document.querySelectorAll(".game-tile").forEach(tile => {
     tile.addEventListener("click", () => setGame(Number(tile.dataset.gameIndex)));
@@ -180,9 +205,7 @@ try {
     const target = event.target;
     if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     if (mode === "hero" && ["Enter", "ArrowDown", " "].includes(event.key)) {
-      event.preventDefault();
-      enterMenu();
-      return;
+      event.preventDefault(); enterMenu(); return;
     }
     if (mode === "menu") {
       if (event.key === "ArrowRight" || event.key === "ArrowDown") {
@@ -192,10 +215,17 @@ try {
       } else if (event.key === "Enter") {
         event.preventDefault(); openPortal(selectedPortal);
       } else if (event.key === "Escape") {
-        event.preventDefault(); mode = "hero"; menu.classList.remove("visible");
-        window.setTimeout(() => { menu.hidden = true; hero.hidden = false; hero.classList.remove("leaving"); }, 180);
+        event.preventDefault();
+        mode = "hero";
+        menu.classList.remove("visible");
+        window.setTimeout(() => {
+          menu.hidden = true;
+          hero.hidden = false;
+          hero.classList.remove("leaving");
+        }, 220);
+        portalModels.forEach(model => { model.visible = false; });
         if (logo) {
-          logo.userData.targetScale = 1.7;
+          logo.userData.targetScale = 1.72;
           logo.userData.targetY = 0;
           logo.userData.targetZ = 0;
         }
@@ -208,7 +238,7 @@ try {
       } else if (event.key === "Escape" || event.key === "Backspace") {
         event.preventDefault(); closeView();
       }
-    } else if ((mode === "portal") && (event.key === "Escape" || event.key === "Backspace")) {
+    } else if (mode === "portal" && (event.key === "Escape" || event.key === "Backspace")) {
       event.preventDefault(); closeView();
     }
   });
@@ -225,36 +255,35 @@ try {
   }, { passive: false });
 
   const stage = document.getElementById("portalStage");
-  let swipeStart = null;
+  let touchStart = null;
   stage?.addEventListener("touchstart", event => {
-    const touch = event.changedTouches[0];
-    swipeStart = { x: touch.clientX, y: touch.clientY };
+    const t = event.changedTouches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
   }, { passive: true });
   stage?.addEventListener("touchend", event => {
-    if (!swipeStart || mode !== "menu") { swipeStart = null; return; }
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - swipeStart.x;
-    const dy = touch.clientY - swipeStart.y;
+    if (!touchStart || mode !== "menu") { touchStart = null; return; }
+    const t = event.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) > 38) {
       focusPortal(selectedPortal + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1)));
     }
-    swipeStart = null;
+    touchStart = null;
   }, { passive: true });
 
-
-  function makeMetalTexture() {
+  function metalTexture() {
     const surface = document.createElement("canvas");
     surface.width = 128; surface.height = 128;
     const context = surface.getContext("2d");
-    context.fillStyle = "#aeb4b6"; context.fillRect(0, 0, 128, 128);
+    context.fillStyle = "#9da7aa";
+    context.fillRect(0, 0, 128, 128);
     for (let y = 0; y < 128; y += 3) {
-      context.fillStyle = y % 2 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.07)";
+      context.fillStyle = y % 2 ? "rgba(255,255,255,.09)" : "rgba(0,0,0,.08)";
       context.fillRect(0, y, 128, 1);
     }
-    for (let i = 0; i < 90; i++) {
-      const x = Math.random() * 128, y = Math.random() * 128;
-      context.fillStyle = i % 2 ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.10)";
-      context.fillRect(x, y, 1 + Math.random() * 4, 1);
+    for (let i = 0; i < 125; i++) {
+      context.fillStyle = i % 2 ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.09)";
+      context.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 4, 1);
     }
     const texture = new THREE.CanvasTexture(surface);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -264,170 +293,276 @@ try {
 
   function createLogo() {
     const shape = new THREE.Shape();
-    shape.moveTo(-1.45, 1.02);
-    shape.lineTo(1.45, 1.02);
-    shape.lineTo(1.45, 0.43);
-    shape.lineTo(-0.32, 0.43);
-    shape.lineTo(1.45, -0.68);
-    shape.lineTo(1.45, -1.02);
-    shape.lineTo(-1.45, -1.02);
-    shape.lineTo(-1.45, -0.43);
-    shape.lineTo(0.32, -0.43);
-    shape.lineTo(-1.45, 0.68);
+    shape.moveTo(-1.55, 1.13);
+    shape.lineTo(1.55, 1.13);
+    shape.lineTo(1.55, .48);
+    shape.lineTo(-.35, .48);
+    shape.lineTo(1.55, -.73);
+    shape.lineTo(1.55, -1.13);
+    shape.lineTo(-1.55, -1.13);
+    shape.lineTo(-1.55, -.48);
+    shape.lineTo(.35, -.48);
+    shape.lineTo(-1.55, .73);
     shape.closePath();
 
     const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.36, bevelEnabled: true, bevelSegments: 3,
-      steps: 1, bevelSize: 0.055, bevelThickness: 0.055, curveSegments: 2
+      depth: .38, bevelEnabled: true, bevelSegments: 4,
+      steps: 1, bevelSize: .065, bevelThickness: .06, curveSegments: 2
     });
     geometry.center();
-    const texture = makeMetalTexture();
+    const texture = metalTexture();
     const front = new THREE.MeshStandardMaterial({
-      color: 0xc0c4c5, metalness: 0.64, roughness: 0.42,
-      map: texture, bumpMap: texture, bumpScale: 0.018
+      color: 0xcbd0d1, metalness: .72, roughness: .39,
+      map: texture, bumpMap: texture, bumpScale: .024
     });
-    const side = new THREE.MeshStandardMaterial({ color: 0x41494d, metalness: 0.48, roughness: 0.52 });
-    const mesh = new THREE.Mesh(geometry, [front, side]);
+    const side = new THREE.MeshStandardMaterial({ color: 0x333d42, metalness: .62, roughness: .46 });
     const group = new THREE.Group();
-    group.add(mesh);
-
-    const accent = new THREE.Mesh(
-      new THREE.BoxGeometry(2.34, 0.045, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x9a3033, emissive: 0x35090b, emissiveIntensity: 0.18, metalness: 0.42, roughness: 0.36 })
+    group.add(new THREE.Mesh(geometry, [front, side]));
+    const redSeam = new THREE.Mesh(
+      new THREE.BoxGeometry(2.75, .052, .055),
+      new THREE.MeshStandardMaterial({ color: 0x9f272b, emissive: 0x3b080b, emissiveIntensity: .3, metalness: .52, roughness: .32 })
     );
-    accent.position.set(0.02, -0.01, 0.25);
-    accent.rotation.z = -0.56;
-    group.add(accent);
+    redSeam.position.set(0, -.015, .27);
+    redSeam.rotation.z = -.56;
+    group.add(redSeam);
 
-    group.position.set(0, 0.05, 0);
-    group.rotation.set(0.02, -0.22, 0.015);
-    group.scale.setScalar(1.7);
-    group.userData.targetScale = 1.7;
-    group.userData.targetY = 0;
+    const backRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, .012, 5, 110),
+      new THREE.MeshBasicMaterial({ color: 0x75878e, transparent: true, opacity: .28 })
+    );
+    backRing.position.z = -1.15;
+    group.add(backRing);
+
+    group.position.set(0, .1, 0);
+    group.rotation.set(.035, -.2, .02);
+    group.scale.setScalar(1.72);
+    group.userData.targetScale = 1.72;
+    group.userData.targetY = .1;
     group.userData.targetZ = 0;
     scene.add(group);
     logo = group;
   }
 
-  function createScene() {
+  function portalTexture(index, key) {
+    const surface = document.createElement("canvas");
+    surface.width = 256; surface.height = 420;
+    const ctx = surface.getContext("2d");
+    const palettes = {
+      shop:["#6e6650","#222923"], games:["#657b87","#17272f"],
+      multiplayer:["#607c77","#152725"], social:["#6d6975","#24222c"],
+      settings:["#758080","#1d292c"]
+    };
+    const colors = palettes[key] || palettes.games;
+    const grad = ctx.createLinearGradient(0,0,256,420);
+    grad.addColorStop(0,colors[0]); grad.addColorStop(1,colors[1]);
+    ctx.fillStyle=grad; ctx.fillRect(0,0,256,420);
+    const halo=ctx.createRadialGradient(128,175,4,128,175,180);
+    halo.addColorStop(0,"rgba(232,240,240,.24)");halo.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=halo;ctx.fillRect(0,0,256,420);
+    ctx.strokeStyle="rgba(235,243,242,.2)";ctx.lineWidth=2;
+    for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(i*46-60,0);ctx.lineTo(i*46+90,420);ctx.stroke();}
+    ctx.strokeStyle="rgba(235,243,242,.26)";ctx.strokeRect(16,16,224,388);
+    ctx.fillStyle="rgba(240,245,242,.2)";ctx.font="bold 95px Arial";ctx.textAlign="center";
+    const symbols={shop:"◇",games:"▣",multiplayer:"◎",social:"◉",settings:"⚙"};
+    ctx.fillText(symbols[key]||"◇",128,235);
+    for(let i=0;i<36;i++){ctx.fillStyle=i%3?"rgba(255,255,255,.14)":"rgba(0,0,0,.13)";ctx.fillRect(Math.random()*256,Math.random()*420,1+Math.random()*3,1+Math.random()*3);}
+    const texture=new THREE.CanvasTexture(surface);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    return texture;
+  }
+
+  function createPortalModel(portal, index) {
+    const group = new THREE.Group();
+    const colorMap = {
+      shop:0xb7a77e,games:0x9fb8c4,multiplayer:0x9bbab0,
+      social:0xb6a9c1,settings:0xa9b8b6
+    };
+    const accent = colorMap[portal.key] || 0xa8b7bc;
+    const metal = new THREE.MeshStandardMaterial({ color:0x5c686d, metalness:.72, roughness:.4 });
+    const trim = new THREE.MeshStandardMaterial({ color:accent, metalness:.5, roughness:.36, emissive:accent, emissiveIntensity:.07 });
+    const inner = new THREE.MeshBasicMaterial({ map:portalTexture(index,portal.key), transparent:false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.04,.045,8,64),trim);
+    ring.scale.y=1.52;
+    group.add(ring);
+
+    const backing = new THREE.Mesh(new THREE.PlaneGeometry(1.92,3.05),inner);
+    backing.position.z=-.08;
+    group.add(backing);
+
+    const leftPost = new THREE.Mesh(new THREE.BoxGeometry(.13,3.16,.22),metal);
+    leftPost.position.set(-1.03,0,0);
+    const rightPost = leftPost.clone();
+    rightPost.position.x=1.03;
+    group.add(leftPost,rightPost);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.18,.15,.28),metal);
+    cap.position.y=1.55;
+    group.add(cap);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.5,.16,32),metal);
+    base.position.y=-1.7;
+    group.add(base);
+    const baseLight = new THREE.Mesh(new THREE.TorusGeometry(1.15,.016,5,48),trim);
+    baseLight.rotation.x=Math.PI/2;
+    baseLight.position.y=-1.59;
+    group.add(baseLight);
+
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(.12,0),
+      new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.65,metalness:.55,roughness:.28})
+    );
+    core.position.set(0,.1,.12);
+    group.add(core);
+
+    group.position.set((index-2)*2.4,-.05,-6.6);
+    group.visible = false;
+    group.userData.targetX=(index-2)*2.4;
+    group.userData.targetZ=-6.6;
+    group.userData.targetScale=.67;
+    group.userData.core=core;
+    scene.add(group);
+    portalModels.push(group);
+  }
+
+  function createEnvironment() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x080a0c);
-    camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.1, 70);
-    camera.position.set(0, 0, 8.6);
-    camera.lookAt(0, 0, 0);
+    scene.background = new THREE.Color(0x080b0e);
+    scene.fog = new THREE.FogExp2(0x080b0e,.038);
+    camera = new THREE.PerspectiveCamera(43,window.innerWidth/window.innerHeight,.1,80);
+    camera.position.set(0,0,8.3);
+    camera.lookAt(0,0,0);
 
-    renderer = new THREE.WebGLRenderer({
-      canvas, antialias: false, alpha: false,
-      powerPreference: "low-power", depth: true, stencil: false
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer = new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"low-power",depth:true,stencil:false});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+    renderer.setSize(window.innerWidth,window.innerHeight,false);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.08;
 
-    scene.add(new THREE.HemisphereLight(0xc5d0d2, 0x11171a, 1.05));
-    const keyLight = new THREE.DirectionalLight(0xe8edef, 2.5);
-    keyLight.position.set(-3.5, 5, 7);
-    scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0x84959b, 16, 18, 2);
-    rimLight.position.set(4, 0.5, 1);
-    scene.add(rimLight);
-    const redLight = new THREE.PointLight(0x54191c, 5, 12, 2);
-    redLight.position.set(-3, -1, -2);
-    scene.add(redLight);
+    scene.add(new THREE.HemisphereLight(0xcbd5d7,0x11191d,1.12));
+    const key=new THREE.DirectionalLight(0xe9eff0,2.7);
+    key.position.set(-3.8,5.5,7);
+    scene.add(key);
+    const cool=new THREE.PointLight(0x819ca5,20,24,2);
+    cool.position.set(4,1,1);
+    scene.add(cool);
+    const warm=new THREE.PointLight(0x713034,6,15,2);
+    warm.position.set(-4,-1,-2);
+    scene.add(warm);
 
     createLogo();
 
-    for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(2.55 + i * 0.7, 0.009, 5, 80),
-        new THREE.MeshBasicMaterial({ color: 0x7b898e, transparent: true, opacity: 0.12 - i * 0.018 })
+    const floor=new THREE.GridHelper(70,70,0x64767d,0x34454c);
+    floor.position.y=-2.3;
+    floor.material.transparent=true;
+    floor.material.opacity=.14;
+    scene.add(floor);
+
+    for(let i=0;i<8;i++){
+      const x=(i<4?-1:1)*(5.4+Math.random()*3);
+      const z=-3.5-(i%4)*3.5;
+      const pillar=new THREE.Mesh(
+        new THREE.BoxGeometry(.18,3.4+Math.random()*2,.18),
+        new THREE.MeshStandardMaterial({color:0x2e3a40,metalness:.55,roughness:.5})
       );
-      ring.position.set(0, 0, -2.8 - i * 1.5);
-      ring.rotation.z = (i % 2 ? 1 : -1) * 0.14;
-      scene.add(ring);
-      tunnel.push(ring);
+      pillar.position.set(x,-.2,z);
+      scene.add(pillar);
+      ambientObjects.push(pillar);
     }
 
-    const count = 92;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 19;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
-      positions[i * 3 + 2] = -Math.random() * 18 - 1;
+    const particleCount=115;
+    const positions=new Float32Array(particleCount*3);
+    for(let i=0;i<particleCount;i++){
+      positions[i*3]=(Math.random()-.5)*25;
+      positions[i*3+1]=(Math.random()-.5)*12;
+      positions[i*3+2]=-Math.random()*22-1;
     }
-    const starGeometry = new THREE.BufferGeometry();
-    starGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const stars = new THREE.Points(
-      starGeometry,
-      new THREE.PointsMaterial({ color: 0xaab6ba, size: 0.025, transparent: true, opacity: 0.45, sizeAttenuation: true })
+    const particleGeometry=new THREE.BufferGeometry();
+    particleGeometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+    const particles=new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({color:0xa9b7bc,size:.025,transparent:true,opacity:.53,sizeAttenuation:true})
     );
-    scene.add(stars);
+    scene.add(particles);
+    ambientObjects.push(particles);
 
-    window.addEventListener("resize", resizeScene);
-    canvas.addEventListener("webglcontextlost", event => {
+    portals.forEach(createPortalModel);
+    resizeScene();
+    window.addEventListener("resize",resizeScene);
+    window.addEventListener("pointermove",event=>{
+      pointerX=(event.clientX/window.innerWidth-.5)*2;
+      pointerY=(event.clientY/window.innerHeight-.5)*2;
+    },{passive:true});
+    canvas.addEventListener("webglcontextlost",event=>{
       event.preventDefault();
       document.body.classList.add("no-three");
+      if(renderer)renderer.dispose();
+      renderer=null;
     });
     animateScene();
   }
 
   function resizeScene() {
-    if (!renderer || !camera) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
+    if(!renderer||!camera)return;
+    camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+    renderer.setSize(window.innerWidth,window.innerHeight,false);
+    updateDeck();
   }
 
-  function animateScene(timestamp) {
-    animationId = requestAnimationFrame(animateScene);
-    if (timestamp - lastFrame < 32) return;
-    lastFrame = timestamp;
-
-    const time = timestamp * 0.001;
-    if (logo) {
-      const s = logo.scale.x;
-      const targetScale = logo.userData.targetScale ?? 1;
-      const targetY = logo.userData.targetY ?? 0;
-      const targetZ = logo.userData.targetZ ?? 0;
-      const nextScale = s + (targetScale - s) * 0.055;
-      logo.scale.setScalar(nextScale);
-      logo.position.y += (targetY - logo.position.y) * 0.045;
-      logo.position.z += (targetZ - logo.position.z) * 0.045;
-      if (mode === "hero") {
-        logo.rotation.y = -0.22 + Math.sin(time * 0.25) * 0.035;
-        logo.rotation.x = 0.02 + Math.sin(time * 0.18) * 0.012;
-      } else {
-        logo.rotation.y += (0.06 - logo.rotation.y) * 0.025;
+  function animateScene(timestamp=0) {
+    rafId=requestAnimationFrame(animateScene);
+    if(timestamp-lastRender<32)return;
+    lastRender=timestamp;
+    const t=timestamp*.001;
+    if(logo){
+      const scale=logo.scale.x;
+      const targetScale=logo.userData.targetScale??1.72;
+      logo.scale.setScalar(scale+(targetScale-scale)*.055);
+      logo.position.y+=( (logo.userData.targetY??.1)-logo.position.y)*.05;
+      logo.position.z+=( (logo.userData.targetZ??0)-logo.position.z)*.05;
+      if(mode==="hero"){
+        logo.rotation.y=-.2+Math.sin(t*.24)*.04+pointerX*.045;
+        logo.rotation.x=.035+Math.sin(t*.19)*.018+pointerY*.025;
+      }else{
+        logo.rotation.y+=(.06-logo.rotation.y)*.025;
       }
     }
-    tunnel.forEach((ring, index) => {
-      ring.rotation.z = Math.sin(time * 0.09 + index) * 0.08;
+    portalModels.forEach((model,index)=>{
+      const targetX=model.userData.targetX??model.position.x;
+      const targetZ=model.userData.targetZ??model.position.z;
+      const targetScale=model.userData.targetScale??.67;
+      model.position.x+=(targetX-model.position.x)*.075;
+      model.position.z+=(targetZ-model.position.z)*.075;
+      model.position.y=-.04+Math.sin(t*.8+index*.7)*.035;
+      model.scale.setScalar(model.scale.x+(targetScale-model.scale.x)*.07);
+      model.rotation.y=Math.sin(t*.3+index)*.035;
+      if(model.userData.core)model.userData.core.rotation.y=t*.5+index;
     });
-    if (mode === "hero" || mode === "menu" || mode === "entering" || mode === "opening") {
-      renderer.render(scene, camera);
+    if(camera){
+      const targetX=mode==="hero"?pointerX*.16:pointerX*.06;
+      camera.position.x+=(targetX-camera.position.x)*.025;
+      camera.position.y+=(mode==="hero"?pointerY*.08:0-camera.position.y)*.02;
+      camera.lookAt(0,0,mode==="hero"?0:-6.4);
     }
+    if(renderer&&["hero","entering","menu","opening"].includes(mode))renderer.render(scene,camera);
   }
 
-  if (THREE) {
-    try {
-      createScene();
-    } catch (error) {
-      console.warn("Three.js scene could not start; keeping the interactive CSS launcher.", error);
-      document.body.classList.add("no-three");
-      if (renderer) renderer.dispose();
-      renderer = null;
-    }
-  } else {
+  try{
+    if(THREE)createEnvironment();
+    else document.body.classList.add("no-three");
+  }catch(error){
+    console.warn("Three.js scene failed; using CSS cards.",error);
     document.body.classList.add("no-three");
+    if(renderer)renderer.dispose();
+    renderer=null;
   }
 
   updateDeck();
 
-  window.addEventListener("pagehide", () => {
-    if (animationId) cancelAnimationFrame(animationId);
-    if (renderer) renderer.dispose();
+  window.addEventListener("pagehide",()=>{
+    if(rafId)cancelAnimationFrame(rafId);
+    if(renderer)renderer.dispose();
   });
 })();
