@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b0d">
+  <meta name="description" content="Zoro Hub Nexus. Move between sectors and enter the arcade.">
+  <title>Zoro Hub | The Nexus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
+</head>
+<body class="nexus-shell">
+  <div class="nexus-background" aria-hidden="true">
+    <div class="background-grid"></div><div class="background-glow"></div>
+    <div class="background-noise"></div><div class="background-vignette"></div>
+  </div>
+
+  <header class="nexus-header">
+    <a class="brand" href="{{ url_for('hub') }}" aria-label="Zoro Hub home">
+      <span class="brand-mark">Z</span><span class="brand-word">ZORO<span>HUB</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="{{ url_for('hub') }}">NEXUS</a>
+      <a href="{{ url_for('zoro_shop.shop') }}">EXCHANGE</a>
+      <a href="{{ url_for('multiplayer_hub') }}">MULTIPLAYER</a>
+      <a href="{{ url_for('leaderboard') }}">RANKINGS</a>
+    </nav>
+    <div class="account-area">
+      <a class="account-link" href="{{ url_for('profile') }}">
+        <img src="{{ avatar_src }}" alt="" class="avatar">
+        <span><b>{{ profile.username|default('Player', true) }}</b><small>LV. {{ profile.level|default(1, true) }}</small></span>
+      </a>
+      <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main class="nexus-main">
+    <section class="intro-row">
+      <div>
+        <div class="eyebrow"><span class="online-dot"></span> SYSTEM ONLINE <span class="eyebrow-divider">/</span> NEXUS NETWORK</div>
+        <h1>CHOOSE YOUR <span>SECTOR.</span></h1>
+        <p class="intro-copy">One hub. Different worlds. Move through the gates and enter.</p>
+      </div>
+      <div class="sector-count"><span id="currentCount">01</span><i></i><span>06</span><small>AVAILABLE SECTORS</small></div>
+    </section>
+
+    <section class="portal-stage" id="portalStage" aria-label="Sector portals. Use the arrow keys or controls to move between them.">
+      <div class="stage-ambient" aria-hidden="true"></div>
+      <div class="portal-track" id="portalTrack">
+        {% for portal in portals %}
+        <article class="portal-card{% if loop.first %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-sector="{{ portal.kind }}" aria-hidden="{{ 'false' if loop.first else 'true' }}">
+          <div class="portal-art">
+            <div class="portal-coordinate">NX-{{ '%02d'|format(loop.index) }}</div>
+            <div class="gate-shadow"></div>
+            <div class="gate-ring"><div class="gate-inner"><div class="gate-scene">
+              <span class="scene-mark">{{ portal.symbol }}</span>
+              <span class="scene-line scene-line-a"></span><span class="scene-line scene-line-b"></span>
+              <span class="scene-horizon"></span>
+            </div></div></div>
+            <div class="gate-floor"></div>
+            <div class="portal-caption">{{ portal.caption }}</div>
+          </div>
+          <div class="portal-details">
+            <div class="portal-meta"><span>{{ portal.category }}</span><span>SECTOR {{ '%02d'|format(loop.index) }}</span></div>
+            <h2>{{ portal.name }}</h2>
+            <p>{{ portal.description }}</p>
+            <div class="portal-tags"><span>{{ portal.tag_a }}</span><span>{{ portal.tag_b }}</span></div>
+            <div class="portal-action">
+              <a href="{{ portal.url }}" class="enter-button">
+                <span>ENTER SECTOR</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+              </a>
+              <span class="action-note">PLAYER SESSION REQUIRED</span>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="stage-edge stage-edge-left"></div><div class="stage-edge stage-edge-right"></div>
+    </section>
+
+    <section class="bottom-bar">
+      <div class="player-record">
+        <span class="record-label">PLAYER RECORD</span>
+        <span class="record-level">LV. {{ profile.level|default(1, true) }}</span>
+        <span class="record-divider"></span>
+        <span class="record-coins">{{ '{:,}'.format(profile.coins|default(0, true)|int) }} <small>COINS</small></span>
+      </div>
+      <div class="travel-controls">
+        <span class="key-hint"><kbd>↑</kbd><kbd>↓</kbd> TO TRAVEL</span>
+        <button id="portalPrev" type="button" aria-label="Previous sector"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
+        <button id="portalNext" type="button" aria-label="Next sector"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+      </div>
+      <a class="bottom-link" href="{{ url_for('zoro_shop.shop') }}">OPEN EXCHANGE <span>↗</span></a>
+    </section>
+    <footer class="nexus-footer"><span>ZORO HUB</span><i></i><span>A UNIVERSE IN PROGRESS</span><span class="footer-version">NEXUS / 01</span></footer>
+  </main>
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <a href="{{ url_for('zoro_shop.shop') }}">Exchange</a>
+    <a href="{{ url_for('multiplayer_hub') }}">Multiplayer</a>
+    <a href="{{ url_for('leaderboard') }}">Rankings</a>
+    <a href="{{ url_for('profile') }}">Profile</a>
+  </div>
+  <script src="{{ url_for('static', filename='js/nexus.js') }}" defer></script>
+</body>
+</html>
