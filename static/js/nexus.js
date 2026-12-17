@@ -279,7 +279,7 @@ function onPointerMove(event) {
 }
 
 function onPointerDown(event) {
-  if (mode !== "menu") return;
+  if (mode !== "menu" || event.pointerType === "touch") return;
   const hit = getIntersectedPortal(event.clientX, event.clientY);
   if (hit >= 0) openPortal(hit);
 }
@@ -289,10 +289,16 @@ function onTouchStart(event) {
   touchStart = { x: t.clientX, y: t.clientY, time: Date.now() };
 }
 function onTouchEnd(event) {
-  if (!touchStart || mode !== "menu") { touchStart = null; return; }
+  if (!touchStart) return;
   const t = event.changedTouches[0];
   const dx = t.clientX - touchStart.x;
   const dy = t.clientY - touchStart.y;
+  if (mode === "hero") {
+    if (dy < -36) enterMenu();
+    touchStart = null;
+    return;
+  }
+  if (mode !== "menu") { touchStart = null; return; }
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 36) {
     focusPortal(focusedPortal + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1)));
   } else {
