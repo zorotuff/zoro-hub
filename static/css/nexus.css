@@ -125,7 +125,11 @@ button,a{font:inherit}button{color:inherit}a{color:inherit;text-decoration:none}
 .play-game{display:inline-flex;align-items:center;justify-content:space-between;gap:32px;min-width:145px;padding:13px 16px;background:#e7edef;color:#0c1113;font:8px var(--mono);letter-spacing:.15em;transition:background .2s}
 .play-game:hover{background:#fff}
 .library-index{position:absolute;right:23px;bottom:17px;color:rgba(237,244,246,.56);font:10px var(--mono);letter-spacing:.16em}
-.shelf-heading{display:flex;justify-content:space-between;margin:26px 0 13px;color:#a8b3b7;font:8px var(--mono);letter-spacing:.18em}
+.shelf-heading{display:flex;justify-content:space-between;align-items:center;margin:26px 0 13px;color:#a8b3b7;font:8px var(--mono);letter-spacing:.18em}
+.shelf-actions{display:flex;align-items:center;gap:8px}
+.shelf-actions>span{color:#657278}
+.shelf-actions button{width:27px;height:24px;border:1px solid rgba(225,233,236,.25);background:transparent;color:#d5dfe2;cursor:pointer}
+.shelf-actions button:hover{background:#e7edef;color:#0b1012}
 .shelf-heading span+span{color:#657278}
 .game-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
 .game-tile{min-width:0;padding:0;text-align:left;border:1px solid rgba(220,230,233,.15);background:#11181c;cursor:pointer;transition:transform .2s,border-color .2s}
