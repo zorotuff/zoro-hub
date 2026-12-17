@@ -230,6 +230,21 @@ try {
   }, { passive: false });
 
   const stage = document.getElementById("portalStage");
+  let swipeStart = null;
+  stage?.addEventListener("touchstart", event => {
+    const touch = event.changedTouches[0];
+    swipeStart = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  stage?.addEventListener("touchend", event => {
+    if (!swipeStart || mode !== "menu") { swipeStart = null; return; }
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipeStart.x;
+    const dy = touch.clientY - swipeStart.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 38) {
+      focusPortal(selectedPortal + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1)));
+    }
+    swipeStart = null;
+  }, { passive: true });
   stage?.addEventListener("touchstart", event => {
     const touch = event.changedTouches[0];
     touchStart = { x: touch.clientX, y: touch.clientY };
