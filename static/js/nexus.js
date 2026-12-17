@@ -56,7 +56,7 @@ try {
       if (offset > Math.floor(total / 2)) offset -= total;
       if (offset < -Math.floor(total / 2)) offset += total;
       card.dataset.position = String(offset);
-      card.setAttribute("aria-hidden", String(Math.abs(offset) > 1));
+      card.setAttribute("aria-hidden", "false");
     });
     dots.forEach((dot, index) => dot.classList.toggle("active", index === selectedPortal));
     const count = document.getElementById("portalCount");
@@ -195,7 +195,7 @@ try {
         event.preventDefault(); mode = "hero"; menu.classList.remove("visible");
         window.setTimeout(() => { menu.hidden = true; hero.hidden = false; hero.classList.remove("leaving"); }, 180);
         if (logo) {
-          logo.userData.targetScale = 1;
+          logo.userData.targetScale = 1.7;
           logo.userData.targetY = 0;
           logo.userData.targetZ = 0;
         }
@@ -301,7 +301,8 @@ try {
 
     group.position.set(0, 0.05, 0);
     group.rotation.set(0.02, -0.22, 0.015);
-    group.userData.targetScale = 1;
+    group.scale.setScalar(1.7);
+    group.userData.targetScale = 1.7;
     group.userData.targetY = 0;
     group.userData.targetZ = 0;
     scene.add(group);
@@ -405,7 +406,9 @@ try {
     tunnel.forEach((ring, index) => {
       ring.rotation.z = Math.sin(time * 0.09 + index) * 0.08;
     });
-    renderer.render(scene, camera);
+    if (mode === "hero" || mode === "menu" || mode === "entering" || mode === "opening") {
+      renderer.render(scene, camera);
+    }
   }
 
   if (THREE) {
