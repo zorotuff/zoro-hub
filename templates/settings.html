@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c0e">
+  <title>Zoro Hub | Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
+</head>
+<body class="settings-page">
+  <header class="settings-top">
+    <a href="{{ url_for('hub') }}" class="settings-back">← NEXUS</a>
+    <span>SETTINGS</span>
+    <a href="{{ url_for('logout') }}" class="settings-logout">LOG OUT ↗</a>
+  </header>
+  <main class="settings-main">
+    <section class="account-panel">
+      <img src="{{ avatar_src }}" alt="" class="settings-avatar">
+      <div class="account-copy">
+        <small>PLAYER ACCOUNT</small>
+        <h1>{{ profile.username }}</h1>
+        <p>LEVEL {{ profile.level }} <i></i> {{ '{:,}'.format(profile.coins|default(0, true)|int) }} COINS</p>
+      </div>
+      <a href="{{ url_for('profile') }}" class="account-open">OPEN PROFILE ↗</a>
+    </section>
+
+    <section class="settings-grid">
+      <a class="settings-card" href="{{ url_for('profile') }}">
+        <small>01 / PLAYER</small><b>Profile & identity</b><span>Avatar, bio and player stats</span><i>↗</i>
+      </a>
+      <a class="settings-card" href="{{ url_for('zoro_shop.shop') }}">
+        <small>02 / APPEARANCE</small><b>Customize</b><span>Avatars, banners and themes</span><i>↗</i>
+      </a>
+      <a class="settings-card" href="{{ url_for('achievements') }}">
+        <small>03 / PROGRESS</small><b>Achievements</b><span>Your unlocked milestones</span><i>↗</i>
+      </a>
+      <a class="settings-card logout-card" href="{{ url_for('logout') }}">
+        <small>04 / SESSION</small><b>Log out</b><span>End this player session</span><i>↗</i>
+      </a>
+    </section>
+    <footer class="settings-footer"><span>ZORO HUB</span><i></i><span>PLAYER SETTINGS</span></footer>
+  </main>
+</body>
+</html>
