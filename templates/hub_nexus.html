@@ -90,7 +90,10 @@
         </div>
         <span class="library-index" id="gameIndex">01</span>
       </div>
-      <div class="shelf-heading"><span>YOUR GAMES</span><span>SELECT TO VIEW</span></div>
+      <div class="shelf-heading">
+        <span>YOUR GAMES</span>
+        <div class="shelf-actions"><span>SELECT TO VIEW</span><button type="button" id="gamePrev" aria-label="Previous game">←</button><button type="button" id="gameNext" aria-label="Next game">→</button></div>
+      </div>
       <div class="game-shelf" id="gameShelf">
         {% for game in games %}
         <button type="button" class="game-tile{% if loop.first %} selected{% endif %}" data-game-index="{{ loop.index0 }}">
