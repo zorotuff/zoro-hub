@@ -34,6 +34,8 @@
     togglePassword.setAttribute("aria-label", show ? "Hide password" : "Show password");
   });
 
+  if (document.body.dataset.initialMode === "register") setMode(true);
+
   form?.addEventListener("submit", () => {
     if (!form.reportValidity()) return;
     submitButton.disabled = true;
