@@ -8,6 +8,8 @@ button,a{font:inherit}button{color:inherit}a{color:inherit;text-decoration:none}
 .nexus-app{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 45%,#172126 0,#0a0e11 52%,#06080a 100%)}
 #nexusCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
 .no-three #nexusCanvas{display:none}
+.no-three .hero-screen:before{content:"Z";position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) skew(-7deg);font:800 clamp(220px,42vw,510px)/1 Manrope,Arial,sans-serif;letter-spacing:-.13em;color:#aab4b8;text-shadow:2px 2px 0 #68777d,5px 5px 0 #303b41,10px 14px 35px rgba(0,0,0,.8);background:linear-gradient(145deg,#f2f5f5 2%,#87969c 36%,#3d4a50 62%,#c2cbcd 85%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;pointer-events:none}
+.no-three .hero-screen:after{content:"";position:absolute;left:50%;top:46%;width:min(43vw,540px);height:min(43vw,540px);transform:translate(-50%,-50%);border:1px solid rgba(176,194,201,.22);border-radius:50%;box-shadow:0 0 0 25px rgba(176,194,201,.035),0 0 0 52px rgba(176,194,201,.025),inset 0 0 42px rgba(176,194,201,.06);pointer-events:none}
 .nexus-grain,.nexus-vignette{position:fixed;inset:0;z-index:1;pointer-events:none}
 .nexus-grain{opacity:.045;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
 .nexus-vignette{background:radial-gradient(ellipse at center,transparent 25%,rgba(0,0,0,.68) 100%)}
@@ -190,3 +192,8 @@ button,a{font:inherit}button{color:inherit}a{color:inherit;text-decoration:none}
   .library-hero{height:35vh;min-height:205px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+
+.portal-card[data-position="0"] .portal-orbit{animation:portal-orbit 16s linear infinite}
+.portal-card[data-position="0"] .portal-object{animation:portal-float 4.5s ease-in-out infinite}
+@keyframes portal-orbit{to{transform:translate(-50%,-50%) rotate(328deg)}}
+@keyframes portal-float{50%{translate:0 -7px}}
