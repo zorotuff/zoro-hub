@@ -1,4 +1,9 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+let THREE;
+try {
+  THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+} catch (error) {
+  console.error("Three.js could not be loaded:", error);
+}
 
 const canvas = document.getElementById("nexusCanvas");
 const hero = document.getElementById("heroScreen");
@@ -259,7 +264,8 @@ function getIntersectedPortal(clientX, clientY) {
   for (const hit of hits) {
     let node = hit.object;
     while (node && node.parent !== portalGroup) node = node.parent;
-    if (node && Number.isInteger(node.userData.portalIndex)) return node.userData.portalIndex;
+    const group = node && node.parent === portalGroup ? node.parent : null;
+    if (group && Number.isInteger(group.userData.portalIndex)) return group.userData.portalIndex;
   }
   return -1;
 }
@@ -318,6 +324,12 @@ function focusPortal(index) {
 
 function enterMenu() {
   if (mode !== "hero") return;
+  if (!camera) {
+    hero.hidden = true;
+    menu.hidden = false;
+    mode = "menu";
+    return;
+  }
   mode = "entering-menu";
   hero.classList.add("leaving");
   curtain.classList.add("active");
@@ -343,6 +355,10 @@ function fadeOut(element) {
 function openPortal(index) {
   if (mode !== "menu" || !portals[index]) return;
   focusedPortal = index;
+  if (!camera) {
+    window.location.assign(portals[index].key === "games" ? "/games" : portals[index].url);
+    return;
+  }
   const portal = portals[index];
   mode = "opening";
   const group = portalMeshes[index];
@@ -442,8 +458,8 @@ window.addEventListener("wheel", event => {
 
 function animate() {
   frameId = requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
   const delta = Math.min(clock.getDelta(), 0.04);
+  const elapsed = clock.elapsedTime;
   if (mode === "hero" || mode === "entering-menu") {
     heroLogo.rotation.y = -0.24 + Math.sin(elapsed * 0.23) * 0.055;
     heroLogo.rotation.x = 0.04 + Math.sin(elapsed * 0.19) * 0.018;
@@ -476,20 +492,18 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-try {
-  setupThree();
-  const fallback = document.getElementById("fallbackMenu");
-  fallback.hidden = true;
-} catch (error) {
-  console.error("Nexus 3D scene unavailable:", error);
+function setupFallback() {
   document.getElementById("fallbackMenu").hidden = false;
   canvas.style.display = "none";
-  window.addEventListener("wheel", event => {
-    if (mode === "hero" && event.deltaY > 6) {
-      hero.hidden = true; menu.hidden = false; mode = "menu";
-    }
-  }, { passive: true });
-  document.getElementById("enterExperience").addEventListener("click", () => {
-    hero.hidden = true; menu.hidden = false; mode = "menu";
-  });
+}
+if (THREE) {
+  try {
+    setupThree();
+    document.getElementById("fallbackMenu").hidden = true;
+  } catch (error) {
+    console.error("Nexus 3D scene unavailable:", error);
+    setupFallback();
+  }
+} else {
+  setupFallback();
 }
