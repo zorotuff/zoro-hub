@@ -145,7 +145,19 @@ def leaderboard():
 
 @app.route("/settings")
 def settings():
-    return "Settings (Coming Soon)"
+    if "username" not in session:
+        return redirect(url_for("index"))
+
+    profile = get_profile(session["username"])
+    if profile is None:
+        return redirect(url_for("hub"))
+
+    return render_template(
+        "settings.html",
+        profile=profile,
+        avatar_src=avatar_url(profile),
+        theme_classes=theme_css_classes(profile.get("profile_theme")),
+    )
 
 
 @app.route("/achievements")
