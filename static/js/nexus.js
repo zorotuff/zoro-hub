@@ -67,6 +67,7 @@ try {
         let offset = index - selectedPortal;
         if (offset > Math.floor(total / 2)) offset -= total;
         if (offset < -Math.floor(total / 2)) offset += total;
+        model.visible = mode === "menu" || mode === "opening" || mode === "returning";
         model.userData.targetX = offset * (window.innerWidth < 620 ? 1.65 : 2.45);
         model.userData.targetZ = offset === 0 ? -4.85 : -6.7 - Math.abs(offset) * .28;
         model.userData.targetScale = offset === 0 ? 1.13 : (Math.abs(offset) === 1 ? .83 : .67);
@@ -222,6 +223,7 @@ try {
           hero.hidden = false;
           hero.classList.remove("leaving");
         }, 220);
+        portalModels.forEach(model => { model.visible = false; });
         if (logo) {
           logo.userData.targetScale = 1.72;
           logo.userData.targetY = 0;
@@ -413,6 +415,7 @@ try {
     group.add(core);
 
     group.position.set((index-2)*2.4,-.05,-6.6);
+    group.visible = false;
     group.userData.targetX=(index-2)*2.4;
     group.userData.targetZ=-6.6;
     group.userData.targetScale=.67;
