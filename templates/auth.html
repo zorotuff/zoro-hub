@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body class="auth-page">
+<body class="auth-page" data-initial-mode="{{ request.form.get('action', 'login') }}">
   <div class="pixel-backdrop" aria-hidden="true">
     <span class="pixel p-one"></span><span class="pixel p-two"></span>
     <span class="pixel p-three"></span><span class="pixel p-four"></span>
