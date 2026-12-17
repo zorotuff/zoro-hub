@@ -3,114 +3,120 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090b">
-  <title>Zoro Hub</title>
+  <meta name="theme-color" content="#080a0c">
+  <title>Zoro Hub | Nexus</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
 </head>
-<body class="nexus">
+<body class="nexus-app">
   <canvas id="nexusCanvas" aria-hidden="true"></canvas>
-  <div class="screen-grain" aria-hidden="true"></div>
-  <div class="screen-vignette" aria-hidden="true"></div>
+  <div class="nexus-grain" aria-hidden="true"></div>
+  <div class="nexus-vignette" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <a class="wordmark" href="{{ url_for('hub') }}" aria-label="Zoro Hub">
-      <span class="wordmark-symbol">Z</span><span>ZORO<span class="wordmark-muted"> HUB</span></span>
+  <header class="nexus-topbar">
+    <a class="nexus-brand" href="{{ url_for('hub') }}" aria-label="Zoro Hub home">
+      <span class="brand-glyph">Z</span><span>ZORO <i>HUB</i></span>
     </a>
-    <a class="player" href="{{ url_for('profile') }}">
+    <a class="player-chip" href="{{ url_for('profile') }}">
       <img src="{{ avatar_src }}" alt="" class="player-avatar">
-      <span class="player-meta"><b>{{ profile.username|default('Player', true) }}</b><small>LV. {{ profile.level|default(1, true) }}</small></span>
+      <span><b>{{ profile.username|default('PLAYER', true) }}</b><small>LV. {{ profile.level|default(1, true) }}</small></span>
     </a>
   </header>
 
-  <main>
-    <section id="heroScreen" class="hero-screen">
-      <div class="hero-backword" aria-hidden="true">ZORO</div>
-      <div class="hero-sub">THE HUB EXPERIENCE</div>
+  <main class="nexus-main">
+    <section class="hero-screen" id="heroScreen">
+      <div class="hero-watermark" aria-hidden="true">ZORO</div>
+      <div class="hero-kicker"><span class="signal-dot"></span> ZORO HUB / NETWORK ONLINE</div>
       <div class="hero-copy">
-        <p>YOUR WORLDS. ONE PLACE.</p>
-        <h1>ENTER<br><span>THE NEXUS.</span></h1>
+        <span class="hero-overline">ONE PLACE. EVERY WORLD.</span>
+        <h1>ENTER THE<br><span>NEXUS.</span></h1>
       </div>
-      <button id="enterExperience" class="enter-experience" type="button">
-        <span>ENTER EXPERIENCE</span><span class="enter-arrow">↗</span>
+      <button class="enter-nexus" id="enterExperience" type="button">
+        <span>ENTER EXPERIENCE</span><b>↗</b>
       </button>
-      <div class="hero-bottom"><span>SCROLL TO ENTER</span><span class="scroll-line"></span></div>
+      <div class="hero-footer"><span>SCROLL OR PRESS ENTER</span><i></i><span>EST. ZORO HUB</span></div>
     </section>
 
-    <section id="menuScreen" class="menu-screen" aria-label="Zoro Hub sections" hidden>
-      <div class="menu-corner">NEXUS <i></i> 01 / 05</div>
-      <div class="menu-instruction">SELECT A DESTINATION</div>
-      <div class="menu-bottom">
-        <span><kbd>←</kbd><kbd>→</kbd> MOVE</span>
-        <span><kbd>ENTER</kbd> OPEN</span>
-      </div>
-      <div id="fallbackMenu" class="fallback-menu" hidden>
-        {% for p in portals %}
-        <button type="button" data-fallback-index="{{ loop.index0 }}">{{ p.name }}</button>
+    <section class="menu-screen" id="menuScreen" hidden aria-label="Nexus destinations">
+      <div class="deck-heading"><span>DESTINATIONS</span><span id="portalCount">01 / 05</span></div>
+      <div class="portal-stage" id="portalStage">
+        {% for portal in portals %}
+        <button class="portal-card" type="button" data-portal-index="{{ loop.index0 }}" data-position="2" aria-label="Open {{ portal.name }}">
+          <span class="portal-number">0{{ loop.index }}</span>
+          <span class="portal-art art-{{ portal.key }}">
+            <span class="art-grid"></span>
+            <span class="art-object object-{{ portal.key }}"></span>
+            <span class="art-glint"></span>
+          </span>
+          <span class="portal-card-footer">
+            <span class="portal-card-kind">SECTOR 0{{ loop.index }}</span>
+            <strong>{{ portal.name }}</strong>
+          </span>
+          <span class="portal-card-arrow">↗</span>
+        </button>
         {% endfor %}
       </div>
+      <div class="deck-controls">
+        <button type="button" id="portalPrev" aria-label="Previous destination">←</button>
+        <div class="deck-dots" id="deckDots">
+          {% for portal in portals %}
+          <button type="button" data-select-portal="{{ loop.index0 }}" aria-label="Select {{ portal.name }}"></button>
+          {% endfor %}
+        </div>
+        <button type="button" id="portalNext" aria-label="Next destination">→</button>
+        <span class="deck-hint"><kbd>←</kbd><kbd>→</kbd> MOVE <kbd>ENTER</kbd> OPEN</span>
+      </div>
     </section>
 
-    <section id="gamesView" class="content-view games-view" hidden>
-      <div class="view-topline">
+    <section class="content-view games-view" id="gamesView" hidden>
+      <header class="view-topbar">
         <button class="back-button" type="button" data-back aria-label="Back to Nexus">←</button>
-        <span class="view-label">GAMES</span>
-        <span class="view-count">{{ games|length|string }} TITLES</span>
-      </div>
-      <div class="game-feature" id="gameFeature">
-        <div class="game-feature-art art-{{ games[0].art }}" id="gameFeatureArt">
-          <span class="feature-symbol" id="featureSymbol">{{ games[0].symbol }}</span>
-          <span class="feature-number" id="featureNumber">01</span>
+        <span class="view-section">GAME LIBRARY</span>
+        <span class="view-count">{{ games|length }} TITLES</span>
+      </header>
+      <div class="library-hero">
+        <div class="library-art art-{{ games[0].art }}" id="libraryArt">
+          <span class="library-art-shape"></span>
+          <span class="library-art-grain"></span>
         </div>
-        <div class="game-feature-shade"></div>
-        <div class="game-feature-copy">
-          <span class="feature-kicker" id="featureGenre">{{ games[0].genre }}</span>
-          <h1 id="featureTitle">{{ games[0].title }}</h1>
-          <p id="featureDescription">{{ games[0].description }}</p>
-          <a id="featurePlay" class="feature-play" href="{{ games[0].url }}"><span>PLAY</span><span>↗</span></a>
+        <div class="library-shade"></div>
+        <div class="library-copy">
+          <span class="library-kicker" id="gameGenre">{{ games[0].genre }}</span>
+          <h1 id="gameTitle">{{ games[0].title }}</h1>
+          <p id="gameDescription">{{ games[0].description }}</p>
+          <a id="gamePlay" class="play-game" href="{{ games[0].url }}">PLAY NOW <span>↗</span></a>
         </div>
+        <span class="library-index" id="gameIndex">01</span>
       </div>
-      <div class="library-heading"><span>YOUR LIBRARY</span><div class="library-controls"><button type="button" id="gamePrev" aria-label="Previous game">‹</button><button type="button" id="gameNext" aria-label="Next game">›</button></div></div>
-      <div class="game-library" id="gameLibrary">
+      <div class="shelf-heading">
+        <span>YOUR GAMES</span>
+        <div class="shelf-actions"><span>SELECT TO VIEW</span><button type="button" id="gamePrev" aria-label="Previous game">←</button><button type="button" id="gameNext" aria-label="Next game">→</button></div>
+      </div>
+      <div class="game-shelf" id="gameShelf">
         {% for game in games %}
         <button type="button" class="game-tile{% if loop.first %} selected{% endif %}" data-game-index="{{ loop.index0 }}">
-          <span class="game-tile-art art-{{ game.art }}"><i>{{ game.symbol }}</i><small>{{ '%02d'|format(loop.index) }}</small></span>
-          <span class="game-tile-info"><small>{{ game.genre }}</small><b>{{ game.title }}</b></span>
+          <span class="tile-art art-{{ game.art }}">
+            <span class="tile-art-shape"></span>
+            <span class="tile-art-index">0{{ loop.index }}</span>
+          </span>
+          <span class="tile-info"><small>{{ game.genre }}</small><b>{{ game.title }}</b></span>
         </button>
         {% endfor %}
       </div>
     </section>
 
-    <section id="portalView" class="content-view portal-view" hidden>
-      <div class="view-topline portal-topline">
+    <section class="content-view portal-view" id="portalView" hidden>
+      <header class="view-topbar">
         <button class="back-button" type="button" data-back aria-label="Back to Nexus">←</button>
-        <span id="portalTitle" class="view-label"></span>
-      </div>
+        <span class="view-section" id="portalTitle">PORTAL</span>
+      </header>
       <iframe id="portalFrame" title="Zoro Hub section" src="about:blank" loading="lazy"></iframe>
-    </section>
-
-    <section id="socialView" class="content-view social-view" hidden>
-      <div class="view-topline">
-        <button class="back-button" type="button" data-back aria-label="Back to Nexus">←</button>
-        <span class="view-label">SOCIAL</span>
-      </div>
-      <div class="social-layout">
-        <a class="social-profile" href="{{ url_for('profile') }}">
-          <img src="{{ avatar_src }}" alt="" class="social-avatar">
-          <span class="social-profile-info"><small>PLAYER PROFILE</small><b>{{ profile.username|default('Player', true) }}</b><em>LEVEL {{ profile.level|default(1, true) }}</em></span>
-          <span class="social-open">↗</span>
-        </a>
-        <div class="social-friends">
-          <div class="friends-heading"><span>FRIENDS</span><small>PLAYER NETWORK</small></div>
-          <div class="friends-empty"><span class="friends-mark">＋</span><p>Friend connections aren't available in the current build.</p></div>
-        </div>
-      </div>
     </section>
   </main>
 
-  <div id="transitionCurtain" aria-hidden="true"></div>
+  <div class="transition-screen" id="transitionScreen" aria-hidden="true"></div>
   <script>
     window.ZORO_PORTALS = {{ portals|tojson }};
     window.ZORO_GAMES = {{ games|tojson }};

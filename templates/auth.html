@@ -3,121 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#172b35">
-  <title>Zoro Hub | Welcome back</title>
+  <meta name="theme-color" content="#f4f4f5">
+  <title>Zoro Hub | Login</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body>
-  <main class="auth-page">
-    <div class="night-sky" aria-hidden="true">
-      <span class="sky-star star-a"></span><span class="sky-star star-b"></span>
-      <span class="sky-star star-c"></span><span class="sky-star star-d"></span>
-      <span class="sky-star star-e"></span><span class="sky-star star-f"></span>
-      <span class="sky-star star-g"></span><span class="sky-star star-h"></span>
-    </div>
+<body class="auth-page" data-initial-mode="{{ request.form.get('action', 'login') }}">
+  <div class="pixel-backdrop" aria-hidden="true">
+    <span class="pixel p-one"></span><span class="pixel p-two"></span>
+    <span class="pixel p-three"></span><span class="pixel p-four"></span>
+    <span class="pixel p-five"></span><span class="pixel p-six"></span>
+  </div>
 
-    <section class="welcome-shell" aria-label="Zoro Hub account">
-      <div class="world-panel">
-        <div class="world-topline">
-          <a class="brand" href="{{ url_for('index') }}" aria-label="Zoro Hub home">
-            <span class="brand-icon">Z</span>
-            <span>ZORO <i>HUB</i></span>
-          </a>
-          <span class="save-point"><span class="save-dot"></span> SAVE POINT 01</span>
-        </div>
+  <main class="auth-wrap">
+    <div class="pixel-console">
+      <div class="pixel-screen">
+        <div class="console-sheen" aria-hidden="true"></div>
+        <div class="console-brand" aria-hidden="true">ZORO HUB <span>◆</span></div>
 
-        <div class="pixel-scene-wrap">
-          <canvas id="pixelWorld" width="240" height="180" role="img" aria-label="Pixel art cabin beside a quiet forest lake at night"></canvas>
-          <div class="scene-glass" aria-hidden="true"></div>
-          <div class="scene-location">
-            <span class="location-mark">✦</span>
-            <span>THE QUIET FOREST</span>
-            <small>NO RUSH. NO DEADLINES.</small>
-          </div>
-          <div class="scene-coordinate">N 04° 17' · ZH-001</div>
-        </div>
-
-        <div class="world-caption">
-          <div class="caption-copy">
-            <span class="pixel-kicker">A LITTLE PLACE TO CALL HOME</span>
-            <h1>Your world<br><em>is waiting.</em></h1>
-            <p>Take a breath. Your next adventure can start whenever you're ready.</p>
-          </div>
-          <div class="pixel-moon" aria-hidden="true"><span></span></div>
-        </div>
-
-        <div class="world-footer">
-          <span>☾ NIGHTFALL EDITION</span>
-          <span class="footer-pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <span>EST. ZORO HUB</span>
-        </div>
-      </div>
-
-      <div class="form-panel">
-        <div class="form-panel-top">
-          <span class="little-label"><span class="little-square"></span> PLAYER ACCESS</span>
-          <span class="version-label">VER. 01.05</span>
-        </div>
-
-        <div class="form-heading">
-          <div class="tiny-sprite" aria-hidden="true">
-            <span class="sprite-hair"></span><span class="sprite-face"></span><span class="sprite-body"></span>
-          </div>
-          <h2 id="formTitle">Welcome back.</h2>
-          <p id="formSubtitle">Pick up where you left off.</p>
-        </div>
+        <div class="login-tab" id="formTitle">LOGIN</div>
 
         {% if error %}
-        <div class="error-box" role="alert">
-          <span class="error-icon">!</span>
-          <span>{{ error }}</span>
-        </div>
+        <div class="auth-error" role="alert">{{ error }}</div>
         {% endif %}
 
-        <div class="auth-tabs" role="tablist" aria-label="Account options">
-          <button class="auth-tab active" id="loginTab" type="button" role="tab" aria-selected="true" aria-controls="authForm">LOG IN</button>
-          <button class="auth-tab" id="registerTab" type="button" role="tab" aria-selected="false" aria-controls="authForm">NEW PLAYER</button>
-        </div>
-
         <form id="authForm" method="POST" action="{{ url_for('index') }}" autocomplete="on">
-          <input type="hidden" id="authAction" name="action" value="login">
+          <input type="hidden" name="action" id="authAction" value="login">
 
-          <label class="field-label" for="username">PLAYER NAME</label>
-          <div class="input-wrap">
-            <span class="input-icon" aria-hidden="true">▣</span>
-            <input id="username" type="text" name="username" placeholder="Your username" autocomplete="username" maxlength="24" required>
+          <div class="field-block">
+            <label for="username">USER NAME</label>
+            <input id="username" name="username" type="text" maxlength="24"
+                   autocomplete="username" required aria-label="User name">
           </div>
 
-          <label class="field-label password-label" for="password">PASSWORD</label>
-          <div class="input-wrap">
-            <span class="input-icon key-icon" aria-hidden="true">▰</span>
-            <input id="password" type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
-            <button class="password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">SHOW</button>
+          <div class="field-block">
+            <label for="password">PASSWORD</label>
+            <div class="password-slot">
+              <input id="password" name="password" type="password"
+                     autocomplete="current-password" required aria-label="Password">
+              <button id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">◉</button>
+            </div>
           </div>
 
-          <button class="submit-button" id="authSubmit" type="submit">
-            <span id="submitText">CONTINUE</span><span class="submit-arrow" aria-hidden="true">→</span>
+          <button class="play-button" id="submitButton" type="submit">
+            <span id="submitText">PLAY!</span>
+            <span class="button-corner" aria-hidden="true">✦</span>
           </button>
         </form>
 
-        <div class="form-divider"><span></span><i>OR</i><span></span></div>
-
-        <p class="form-footnote" id="formFootnote">Your save data is right where you left it.</p>
-
-        <div class="bottom-decoration" aria-hidden="true">
-          <span class="decor-line"></span><span class="decor-star">✳</span><span class="decor-line"></span>
-        </div>
+        <button class="mode-switch" id="modeSwitch" type="button">
+          NEW PLAYER? <span>CREATE ACCOUNT</span>
+        </button>
       </div>
-    </section>
+    </div>
 
-    <footer class="page-footer">
-      <span>© ZORO HUB</span>
-      <span>MADE FOR THE LOVE OF GAMES <b>♥</b></span>
-      <span>TAKE IT EASY.</span>
-    </footer>
+    <div class="auth-footer" aria-hidden="true">
+      <span class="footer-pixel"></span>
+      <span>ZORO HUB</span>
+      <span class="footer-pixel"></span>
+    </div>
   </main>
 
   <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>

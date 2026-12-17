@@ -2,13 +2,7 @@ from flask import render_template, redirect, url_for, session
 
 from app import app
 
-from profiles import (
-    get_profile,
-    create_profile,
-    avatar_url,
-    banner_url,
-)
-
+from profiles import get_profile, create_profile, avatar_url, banner_url
 from services.shop_service import theme_css_classes
 from config import THEMES
 
@@ -44,15 +38,13 @@ def hub():
             "title": "Tic Tac Toe",
             "genre": "STRATEGY",
             "art": "ttt",
-            "symbol": "×",
-            "description": "A clean strategy classic. Play against the AI or challenge someone in multiplayer.",
+            "description": "A quick strategy classic. Play against the AI or challenge someone in multiplayer.",
             "url": url_for("tic_tac_toe"),
         },
         {
             "title": "Kitty Dash",
             "genre": "ARCADE / RUNNER",
             "art": "kitty",
-            "symbol": "⌁",
             "description": "A fast platform runner. Dodge obstacles, keep moving and collect coins.",
             "url": url_for("kitty_dash"),
         },
@@ -60,7 +52,6 @@ def hub():
             "title": "Chess Master",
             "genre": "STRATEGY",
             "art": "chess",
-            "symbol": "♞",
             "description": "Read the board, plan ahead and sharpen your tactics against the computer.",
             "url": url_for("chess"),
         },
@@ -68,7 +59,6 @@ def hub():
             "title": "Space Shooter",
             "genre": "ACTION / ARCADE",
             "art": "space",
-            "symbol": "✦",
             "description": "Take control of your ship and survive waves of enemy attacks.",
             "url": url_for("space_shooter"),
         },
