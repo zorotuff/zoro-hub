@@ -24,7 +24,6 @@ try {
   let selectedPortal = 0;
   let selectedGame = 0;
   let wheelLocked = false;
-  let touchStart = null;
   let renderer = null;
   let scene = null;
   let camera = null;
@@ -241,20 +240,7 @@ try {
     }
     swipeStart = null;
   }, { passive: true });
-  stage?.addEventListener("touchstart", event => {
-    const touch = event.changedTouches[0];
-    touchStart = { x: touch.clientX, y: touch.clientY };
-  }, { passive: true });
-  stage?.addEventListener("touchend", event => {
-    if (!touchStart || mode !== "menu") { touchStart = null; return; }
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - touchStart.x;
-    const dy = touch.clientY - touchStart.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > 36) {
-      focusPortal(selectedPortal + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1)));
-    }
-    touchStart = null;
-  }, { passive: true });
+
 
   function makeMetalTexture() {
     const surface = document.createElement("canvas");
