@@ -94,10 +94,6 @@ try {
     const card = portalCards[index];
     card?.classList.add("is-opening");
     transition.classList.add("active");
-    if (renderer && logo) {
-      logo.scale.setScalar(0.025);
-      logo.position.set(0, 0, 0);
-    }
     window.setTimeout(() => {
       card?.classList.remove("is-opening");
       menu.hidden = true;
